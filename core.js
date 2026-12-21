@@ -236,7 +236,7 @@ const PALETTE = ['#f97316', '#ef4444', '#ec4899', '#8b5cf6', '#3b82f6', '#06b6d4
 function importCSV(state, text, opts) {
   opts = opts || {};
   const rows = parseCSV(text);
-  const out = { added: 0, skipped: 0, bad: 0, newCategories: [] };
+  const out = { added: 0, skipped: 0, bad: 0, newCategories: [], newAccounts: [] };
   if (rows.length < 2) return out;
   const head = rows[0].map(norm), col = n => head.indexOf(n);
   const ci = { date: col('date'), time: col('time'), type: col('type'), amount: col('amount'), cur: col('currency'), cat: col('category'), emoji: col('category_emoji'), acct: col('account'), note: col('note'), by: col('logged_by') };
@@ -263,7 +263,9 @@ function importCSV(state, text, opts) {
       categoryId = c.id;
     }
     const an = normT(get(r, ci.acct));
-    const acct = (an && state.accounts.find(a => normT(a.name) === an || (opts.acctLabel && normT(opts.acctLabel(a)) === an) || ACCT_ALIASES[an] === a.id)) || state.accounts.find(a => a.id === 'cash') || state.accounts[0];
+    let acct = an && state.accounts.find(a => normT(a.name) === an || (opts.acctLabel && normT(opts.acctLabel(a)) === an) || ACCT_ALIASES[an] === a.id);
+    if (!acct && an) { acct = { id: uid(), name: get(r, ci.acct).trim(), emoji: '🏦', kind: 'bank', currency: state.base, opening: 0 }; state.accounts.push(acct); out.newAccounts.push(acct.name); }
+    if (!acct) acct = state.accounts.find(a => a.id === 'cash') || state.accounts[0];
     const [y, m, d] = date.split('-').map(Number), [hh, mm] = time.split(':').map(Number);
     const cur = get(r, ci.cur).toUpperCase();
     const rec = { id, ts: new Date(y, m - 1, d, hh, mm).getTime(), type, amt, currency: state.rates[cur] ? cur : state.base, categoryId, accountId: acct.id, note, date };

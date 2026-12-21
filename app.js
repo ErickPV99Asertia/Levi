@@ -38,7 +38,7 @@ const ES = {
   'Synced {t}': 'Sincronizado {t}', ' · {n} received': ' · {n} recibidas', 'Will retry when online ({e})': 'Reintentará al volver la conexión ({e})',
   'script is outdated: paste the new code and deploy a new version': 'el script está desactualizado: pega el código nuevo e implementa una versión nueva',
   'Other currencies (optional)': 'Otras monedas (opcional)', 'Main currency': 'Moneda principal', 'Exchange rates: how many {b} one unit is worth (one per line, e.g. EUR 1.08)': 'Tipos de cambio: cuántos {b} vale una unidad (uno por línea, ej. EUR 1.08)',
-  'Save currencies': 'Guardar monedas', 'Settings saved': 'Ajustes guardados', 'Export CSV': 'Exportar CSV', 'Swipe back again to exit': 'Desliza hacia atrás otra vez para salir', 'Import CSV': 'Importar CSV', 'Imported {n} entries ({k} already there)': 'Se importaron {n} movimientos ({k} ya estaban)', 'That file has no usable rows': 'Ese archivo no tiene filas válidas', 'Backup JSON': 'Respaldo JSON', 'Restore from backup': 'Restaurar respaldo',
+  'Save currencies': 'Guardar monedas', 'Settings saved': 'Ajustes guardados', 'Export CSV': 'Exportar CSV', 'Swipe back again to exit': 'Desliza hacia atrás otra vez para salir', 'Pick a month': 'Elige un mes', 'Month': 'Mes', 'Previous month': 'Mes anterior', 'Next month': 'Mes siguiente', 'Spent in {month}': 'Gastado en {month}', 'Import CSV': 'Importar CSV', 'Imported {n} entries ({k} already there)': 'Se importaron {n} movimientos ({k} ya estaban)', 'That file has no usable rows': 'Ese archivo no tiene filas válidas', 'Backup JSON': 'Respaldo JSON', 'Restore from backup': 'Restaurar respaldo',
   'Data lives only on this device. Back it up now and then.': 'Los datos viven solo en este dispositivo. Respáldalos de vez en cuando.', 'Replace everything with this backup ({n} transactions)?': '¿Reemplazar todo con este respaldo ({n} transacciones)?',
   'That file is not a valid backup': 'Ese archivo no es un respaldo válido', 'Logged {m}': 'Registrado {m}',
   'Language': 'Idioma', 'Your name': 'Tu nombre', 'Save profile': 'Guardar perfil', 'Saved': 'Guardado', 'Your name appears on every entry you log.': 'Tu nombre aparece en cada movimiento que registres.',
@@ -65,6 +65,25 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 let pendingRender = false, dragging = false;
 
 let tab = 'home', period = 'month', skipped = [];
+const curMonth = () => C.ymd(new Date()).slice(0, 7);
+let viewMonth = curMonth();
+const isCur = () => viewMonth >= curMonth();
+const anchor = () => { if (isCur()) { viewMonth = curMonth(); return new Date(); } const [y, m] = viewMonth.split('-').map(Number); return new Date(y, m, 0, 12); };
+const monthLabel = () => { const [y, m] = viewMonth.split('-').map(Number); const l = new Date(y, m - 1, 1).toLocaleDateString(LOC(), { month: 'long', year: 'numeric' }); return l.charAt(0).toUpperCase() + l.slice(1); };
+function monthSheet() {
+  const inp = el('input', { type: 'month' }); inp.value = viewMonth; inp.max = curMonth();
+  inp.onchange = () => { if (/^\d{4}-\d{2}$/.test(inp.value)) { viewMonth = inp.value > curMonth() ? curMonth() : inp.value; closeSheet(); render(); } };
+  const cur = el('button', { type: 'button', className: 'primary', onclick: () => { viewMonth = curMonth(); closeSheet(); render(); } }, tr('This month'));
+  openSheet(tr('Pick a month'), el('div', { className: 'form' }, field(tr('Month'), inp), cur));
+}
+function monthNav() {
+  const [y, m] = viewMonth.split('-').map(Number);
+  const shift = n => { viewMonth = C.ymd(new Date(y, m - 1 + n, 1)).slice(0, 7); render(); };
+  return el('div', { className: 'monthNav' },
+    el('button', { type: 'button', className: 'ghost', 'aria-label': tr('Previous month'), onclick: () => shift(-1) }, '‹'),
+    el('button', { type: 'button', className: 'monthLabel' + (isCur() ? '' : ' past'), onclick: monthSheet }, monthLabel()),
+    el('button', { type: 'button', className: 'ghost', disabled: isCur(), 'aria-label': tr('Next month'), onclick: () => shift(1) }, '›'));
+}
 const catById = id => S.categories.find(c => c.id === id);
 const acctById = id => S.accounts.find(a => a.id === id);
 const multi = () => Object.keys(S.rates).length > 1;
@@ -166,14 +185,16 @@ function txRow(tx) {
 
 /* ---------- Home ---------- */
 function renderHome() {
-  const now = new Date(), snap = C.snapshot(S, now), root = el('div');
+  const now = anchor(), cur = isCur(), snap = C.snapshot(S, now), root = el('div');
   root.append(el('div', { className: 'head' },
-    el('div', {}, el('small', {}, now.toLocaleDateString(LOC(), { weekday: 'long', month: 'long', day: 'numeric' })), el('h1', {}, tr('Spending'))),
+    el('div', {}, el('small', {}, new Date().toLocaleDateString(LOC(), { weekday: 'long', month: 'long', day: 'numeric' })), el('h1', {}, tr('Spending'))),
     el('button', { className: 'ghost', onclick: settingsSheet, 'aria-label': tr('Settings') }, '⚙︎')));
+  root.append(monthNav());
 
   const cols = [['today', tr('Today'), snap.today], ['week', tr('This week'), snap.week], ['month', tr('This month'), snap.month]];
-  root.append(el('div', { className: 'periods' }, ...cols.map(([id, label, val]) =>
+  if (cur) root.append(el('div', { className: 'periods' }, ...cols.map(([id, label, val]) =>
     el('button', { className: 'period' + (period === id ? ' on' : ''), onclick: () => { period = id; render(); } }, el('small', {}, label), roll(el('b'), 'p-' + id, val)))));
+  else root.append(el('div', { className: 'periods one' }, el('div', { className: 'period on' }, el('small', {}, tr('Spent in {month}', { month: monthLabel() })), roll(el('b'), 'p-past', snap.month))));
 
   const ratio = snap.income > 0 ? Math.min(100, snap.expenses / snap.income * 100) : (snap.expenses > 0 ? 100 : 0);
   root.append(el('div', { className: 'flow' },
@@ -182,14 +203,15 @@ function renderHome() {
     el('div', {}, el('small', {}, tr('Net')), roll(el('b', { className: snap.net >= 0 ? 'pos' : 'neg' }), 'net', snap.net)),
     el('div', { className: 'meter' }, el('i', { style: { width: ratio + '%' }, className: ratio >= 100 ? 'over' : '' }))));
 
-  const watch = C.budgetRows(S, now).filter(r => r.state === 'warn' || r.state === 'over');
+  const watch = !cur ? [] : C.budgetRows(S, now).filter(r => r.state === 'warn' || r.state === 'over');
   if (watch.length) root.append(el('div', { className: 'watch' }, ...watch.map(r => el('button', { className: 'pill ' + r.state, onclick: () => { tab = 'budgets'; render(); } }, `${r.cat.emoji} ${catName(r.cat)} ${Math.round(r.pct * 100)}%`))));
   const n = C.uncategorized(S).length;
   if (n) root.append(el('button', { className: 'banner', onclick: () => { tab = 'sort'; render(); } }, el('span', {}, `🗂️ ${tr('{n} to categorize', { n })}`), el('span', {}, '›')));
 
   const list = el('section', { className: 'list' });
-  const txs = S.txs.filter(t => C.inPeriod(t, period, now)).sort((a, b) => b.date.localeCompare(a.date) || (b.ts || 0) - (a.ts || 0));
-  if (!txs.length) list.append(el('div', { className: 'empty' }, period === 'today' ? tr('Nothing logged today. Tap + to add one.') : tr('No transactions in this period.')));
+  const per = cur ? period : 'month';
+  const txs = S.txs.filter(t => C.inPeriod(t, per, now)).sort((a, b) => b.date.localeCompare(a.date) || (b.ts || 0) - (a.ts || 0));
+  if (!txs.length) list.append(el('div', { className: 'empty' }, per === 'today' ? tr('Nothing logged today. Tap + to add one.') : tr('No transactions in this period.')));
   let day = null, i = 0;
   const dayTotal = {}; txs.forEach(t => { if (t.type === 'expense') dayTotal[t.date] = (dayTotal[t.date] || 0) + C.toBase(S, t); });
   for (const t of txs) {
@@ -332,10 +354,11 @@ function attachSwipe(card, tx, sugCat) {
 
 /* ---------- Budgets ---------- */
 function renderBudgets() {
-  const now = new Date(), rows = C.budgetRows(S, now), root = el('div');
+  const now = anchor(), rows = C.budgetRows(S, now), root = el('div');
   const limited = rows.filter(r => r.limit), sumLimit = limited.reduce((s, r) => s + r.limit, 0), sumSpent = limited.reduce((s, r) => s + r.spent, 0);
-  root.append(el('div', { className: 'head' }, el('div', {}, el('small', {}, now.toLocaleDateString(LOC(), { month: 'long', year: 'numeric' })), el('h1', {}, tr('Budgets'))),
+  root.append(el('div', { className: 'head' }, el('div', {}, el('h1', {}, tr('Budgets'))),
     el('button', { className: 'ghost', onclick: () => catSheet(null), 'aria-label': tr('New category') }, '+')));
+  root.append(monthNav());
   if (sumLimit) {
     const left = sumLimit - sumSpent;
     root.append(el('div', { className: 'sumcard' }, el('small', {}, tr(left >= 0 ? 'Left in your budgets' : 'Over your budgets by')), roll(el('b', { className: left < 0 ? 'neg' : '' }), 'left', Math.abs(left)),
@@ -696,7 +719,7 @@ function installBackGuard() {
   window.addEventListener('popstate', () => { if (backAction(Date.now()) === 'exit') history.back(); else arm(); });
 }
 installBackGuard();
-window.__spend = { backAction, render, setTab: t => { tab = t; render(); }, txSheet, paySheet, catSheet, acctSheet, settingsSheet, state: () => S, capture };
+window.__spend = { backAction, setMonth: m => { viewMonth = m; render(); }, monthSheet, render, setTab: t => { tab = t; render(); }, txSheet, paySheet, catSheet, acctSheet, settingsSheet, state: () => S, capture };
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 })();
