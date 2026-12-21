@@ -38,7 +38,7 @@ const ES = {
   'Synced {t}': 'Sincronizado {t}', ' · {n} received': ' · {n} recibidas', 'Will retry when online ({e})': 'Reintentará al volver la conexión ({e})',
   'script is outdated: paste the new code and deploy a new version': 'el script está desactualizado: pega el código nuevo e implementa una versión nueva',
   'Other currencies (optional)': 'Otras monedas (opcional)', 'Main currency': 'Moneda principal', 'Exchange rates: how many {b} one unit is worth (one per line, e.g. EUR 1.08)': 'Tipos de cambio: cuántos {b} vale una unidad (uno por línea, ej. EUR 1.08)',
-  'Save currencies': 'Guardar monedas', 'Settings saved': 'Ajustes guardados', 'Export CSV': 'Exportar CSV', 'Backup JSON': 'Respaldo JSON', 'Restore from backup': 'Restaurar respaldo',
+  'Save currencies': 'Guardar monedas', 'Settings saved': 'Ajustes guardados', 'Export CSV': 'Exportar CSV', 'Import CSV': 'Importar CSV', 'Imported {n} entries ({k} already there)': 'Se importaron {n} movimientos ({k} ya estaban)', 'That file has no usable rows': 'Ese archivo no tiene filas válidas', 'Backup JSON': 'Respaldo JSON', 'Restore from backup': 'Restaurar respaldo',
   'Data lives only on this device. Back it up now and then.': 'Los datos viven solo en este dispositivo. Respáldalos de vez en cuando.', 'Replace everything with this backup ({n} transactions)?': '¿Reemplazar todo con este respaldo ({n} transacciones)?',
   'That file is not a valid backup': 'Ese archivo no es un respaldo válido', 'Logged {m}': 'Registrado {m}',
   'Language': 'Idioma', 'Your name': 'Tu nombre', 'Save profile': 'Guardar perfil', 'Saved': 'Guardado', 'Your name appears on every entry you log.': 'Tu nombre aparece en cada movimiento que registres.',
@@ -631,6 +631,11 @@ function settingsSheet() {
     const f = file.files[0]; if (!f) return;
     f.text().then(t => { const n = C.migrate(JSON.parse(t)); if (!confirm(tr('Replace everything with this backup ({n} transactions)?', { n: n.txs.length }))) return; S = n; save(); closeSheet(); render(); }).catch(() => toast(tr('That file is not a valid backup')));
   };
+  const csvFile = el('input', { type: 'file', accept: '.csv,text/csv', hidden: true });
+  csvFile.onchange = () => {
+    const f = csvFile.files[0]; if (!f) return;
+    f.text().then(t => { const r = importCSVText(t); closeSheet(); render(); toast(r.added || r.skipped ? tr('Imported {n} entries ({k} already there)', { n: r.added, k: r.skipped }) : tr('That file has no usable rows')); }).catch(() => toast(tr('That file has no usable rows')));
+  };
   const cc = el('details', { className: 'cc', open: multi() }, el('summary', {}, tr('Other currencies (optional)')), field(tr('Main currency'), base), field(tr('Exchange rates: how many {b} one unit is worth (one per line, e.g. EUR 1.08)', { b: S.base }), rates));
   wrap.append(profileBox(), sheetSyncBox(), cc,
     el('button', { type: 'button', className: 'primary', onclick: () => {
@@ -643,8 +648,15 @@ function settingsSheet() {
     el('div', { className: 'twoCol' }, el('button', { type: 'button', className: 'danger', onclick: () => download(`spending-${C.ymd(new Date())}.csv`, C.toCSV(S), 'text/csv') }, tr('Export CSV')),
       el('button', { type: 'button', className: 'danger', onclick: () => download(`spend-backup-${C.ymd(new Date())}.json`, JSON.stringify(S), 'application/json') }, tr('Backup JSON'))),
     el('button', { type: 'button', className: 'danger', onclick: () => file.click() }, tr('Restore from backup')), file,
+    el('button', { type: 'button', className: 'danger', onclick: () => csvFile.click() }, tr('Import CSV')), csvFile,
     el('small', { className: 'fine' }, tr('Data lives only on this device. Back it up now and then.')));
   openSheet(tr('Settings'), wrap);
+}
+
+function importCSVText(text) {
+  const r = C.importCSV(S, text, { by: P.user, label: catName, acctLabel: acctName });
+  if (r.added) save();
+  return r;
 }
 
 /* ---------- External triggers: deep links, share target, API ---------- */
@@ -653,7 +665,7 @@ function capture(payload) {
   if (d.save) { const r = addFromDraft(d); render(); toast(tr('Logged {m}', { m: money(r.amt, r.currency) }) + (r.note ? ' · ' + r.note : '')); return r; }
   render(); txSheet(d); return null;
 }
-window.Spend = { capture, parseQuick: text => C.parseQuick(S, text) };
+window.Spend = { importCSV: importCSVText, capture, parseQuick: text => C.parseQuick(S, text) };
 function handleLaunch() {
   const q = new URLSearchParams(location.search); if (![...q.keys()].length) return;
   const p = Object.fromEntries(q.entries());

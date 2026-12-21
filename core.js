@@ -213,6 +213,66 @@ function toCSV(state) {
     .map(t => [t.date, t.type, (t.amt / 100).toFixed(2), t.currency, q(cat(t.categoryId)), q(acc(t.accountId)), q(acc(t.toAccountId)), q(t.note), q(t.by)].join(','))].join('\n');
 }
 
-const API = { uid, ymd, parseYmd, daysBetween, startOfWeek, isDebt, defaultState, migrate, conv, toBase, inPeriod, snapshot, categorySpent, budgetStatus, budgetRows, monthByCategory, accountBalance, nextOccurrence, debtInfo, uncategorized, suggestCategory, parseAmount, parseQuick, fromPayload, setBase, toCSV };
+
+/* ---------- CSV import ---------- */
+function parseCSV(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  text = String(text).replace(/^\uFEFF/, '');
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cur); cur = ''; }
+    else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+    else if (ch !== '\r') cur += ch;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim() !== ''));
+}
+const normT = s => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+const CAT_ALIASES = { hogar: 'home', servicios: 'bills', 'servicios basicos': 'bills', salud: 'health', comida: 'food', sueldo: 'salary', transporte: 'transport', ocio: 'fun', compras: 'shopping', otros: 'other', 'ingreso extra': 'extra', ingresos: 'salary' };
+const ACCT_ALIASES = { efectivo: 'cash', banco: 'bank' };
+const PALETTE = ['#f97316', '#ef4444', '#ec4899', '#8b5cf6', '#3b82f6', '#06b6d4', '#14b8a6', '#22c55e', '#eab308', '#78716c'];
+function importCSV(state, text, opts) {
+  opts = opts || {};
+  const rows = parseCSV(text);
+  const out = { added: 0, skipped: 0, bad: 0, newCategories: [] };
+  if (rows.length < 2) return out;
+  const head = rows[0].map(norm), col = n => head.indexOf(n);
+  const ci = { date: col('date'), time: col('time'), type: col('type'), amount: col('amount'), cur: col('currency'), cat: col('category'), emoji: col('category_emoji'), acct: col('account'), note: col('note'), by: col('logged_by') };
+  if (ci.date < 0 || ci.amount < 0) return out;
+  const get = (r, i) => (i >= 0 && r[i] != null ? String(r[i]).trim() : '');
+  const known = new Set(state.txs.map(t => t.id));
+  for (const r of rows.slice(1)) {
+    const date = get(r, ci.date), amt = parseAmount(get(r, ci.amount));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !(amt > 0)) { out.bad++; continue; }
+    const type = ['income', 'ingreso', '+'].includes(normT(get(r, ci.type))) ? 'income' : 'expense';
+    const time = /^\d{1,2}:\d{2}$/.test(get(r, ci.time)) ? get(r, ci.time) : '12:00';
+    const note = get(r, ci.note);
+    let h = 5381; const key = [date, time, type, amt, note].join('|');
+    for (let i = 0; i < key.length; i++) h = ((h << 5) + h + key.charCodeAt(i)) | 0;
+    const id = 'imp' + (h >>> 0).toString(36) + (normT(note).length).toString(36);
+    if (known.has(id)) { out.skipped++; continue; }
+    let categoryId = null;
+    const cname = get(r, ci.cat);
+    if (cname) {
+      const kind = type === 'income' ? 'income' : 'expense', n = normT(cname);
+      let c = state.categories.find(x => x.kind === kind && (normT(x.name) === n || (opts.label && normT(opts.label(x)) === n)));
+      if (!c && CAT_ALIASES[n]) c = state.categories.find(x => x.id === CAT_ALIASES[n] && x.kind === kind);
+      if (!c) { c = { id: uid(), name: cname, emoji: get(r, ci.emoji) || '✨', color: PALETTE[state.categories.length % PALETTE.length], limit: null, kind }; state.categories.push(c); out.newCategories.push(cname); }
+      categoryId = c.id;
+    }
+    const an = normT(get(r, ci.acct));
+    const acct = (an && state.accounts.find(a => normT(a.name) === an || (opts.acctLabel && normT(opts.acctLabel(a)) === an) || ACCT_ALIASES[an] === a.id)) || state.accounts.find(a => a.id === 'cash') || state.accounts[0];
+    const [y, m, d] = date.split('-').map(Number), [hh, mm] = time.split(':').map(Number);
+    const cur = get(r, ci.cur).toUpperCase();
+    const rec = { id, ts: new Date(y, m - 1, d, hh, mm).getTime(), type, amt, currency: state.rates[cur] ? cur : state.base, categoryId, accountId: acct.id, note, date };
+    const by = get(r, ci.by) || opts.by; if (by) rec.by = by;
+    state.txs.push(rec); known.add(id); out.added++;
+  }
+  return out;
+}
+
+const API = { uid, ymd, parseYmd, daysBetween, startOfWeek, isDebt, defaultState, migrate, conv, toBase, inPeriod, snapshot, categorySpent, budgetStatus, budgetRows, monthByCategory, accountBalance, nextOccurrence, debtInfo, uncategorized, suggestCategory, parseAmount, parseQuick, fromPayload, setBase, toCSV, parseCSV, importCSV };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Core = API;
 })(typeof self !== 'undefined' ? self : this);
