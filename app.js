@@ -38,7 +38,7 @@ const ES = {
   'Synced {t}': 'Sincronizado {t}', ' · {n} received': ' · {n} recibidas', 'Will retry when online ({e})': 'Reintentará al volver la conexión ({e})',
   'script is outdated: paste the new code and deploy a new version': 'el script está desactualizado: pega el código nuevo e implementa una versión nueva',
   'Other currencies (optional)': 'Otras monedas (opcional)', 'Main currency': 'Moneda principal', 'Exchange rates: how many {b} one unit is worth (one per line, e.g. EUR 1.08)': 'Tipos de cambio: cuántos {b} vale una unidad (uno por línea, ej. EUR 1.08)',
-  'Save currencies': 'Guardar monedas', 'Settings saved': 'Ajustes guardados', 'Export CSV': 'Exportar CSV', 'Import CSV': 'Importar CSV', 'Imported {n} entries ({k} already there)': 'Se importaron {n} movimientos ({k} ya estaban)', 'That file has no usable rows': 'Ese archivo no tiene filas válidas', 'Backup JSON': 'Respaldo JSON', 'Restore from backup': 'Restaurar respaldo',
+  'Save currencies': 'Guardar monedas', 'Settings saved': 'Ajustes guardados', 'Export CSV': 'Exportar CSV', 'Swipe back again to exit': 'Desliza hacia atrás otra vez para salir', 'Import CSV': 'Importar CSV', 'Imported {n} entries ({k} already there)': 'Se importaron {n} movimientos ({k} ya estaban)', 'That file has no usable rows': 'Ese archivo no tiene filas válidas', 'Backup JSON': 'Respaldo JSON', 'Restore from backup': 'Restaurar respaldo',
   'Data lives only on this device. Back it up now and then.': 'Los datos viven solo en este dispositivo. Respáldalos de vez en cuando.', 'Replace everything with this backup ({n} transactions)?': '¿Reemplazar todo con este respaldo ({n} transacciones)?',
   'That file is not a valid backup': 'Ese archivo no es un respaldo válido', 'Logged {m}': 'Registrado {m}',
   'Language': 'Idioma', 'Your name': 'Tu nombre', 'Save profile': 'Guardar perfil', 'Saved': 'Guardado', 'Your name appears on every entry you log.': 'Tu nombre aparece en cada movimiento que registres.',
@@ -679,7 +679,24 @@ render();
 handleLaunch();
 if (!P.user && !P.setup && !$('sheet').classList.contains('on')) welcomeSheet();
 scheduleSync();
-window.__spend = { render, setTab: t => { tab = t; render(); }, txSheet, paySheet, catSheet, acctSheet, settingsSheet, state: () => S, capture };
+
+/* ---------- Back swipe: close sheet, go Home, then confirm before leaving ---------- */
+let lastBack = 0;
+function backAction(now) {
+  if ($('sheet').classList.contains('on')) { if (!lockSheet) closeSheet(); return 'stay'; }
+  if (tab !== 'home') { tab = 'home'; render(); return 'stay'; }
+  if (now - lastBack < 2500) return 'exit';
+  lastBack = now; toast(tr('Swipe back again to exit')); return 'stay';
+}
+function installBackGuard() {
+  const standalone = (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) || (navigator && navigator.standalone);
+  if (!standalone || !window.addEventListener || !history.pushState) return;
+  const arm = () => { try { history.pushState({ levi: 1 }, ''); } catch (e) { /* ignore */ } };
+  arm();
+  window.addEventListener('popstate', () => { if (backAction(Date.now()) === 'exit') history.back(); else arm(); });
+}
+installBackGuard();
+window.__spend = { backAction, render, setTab: t => { tab = t; render(); }, txSheet, paySheet, catSheet, acctSheet, settingsSheet, state: () => S, capture };
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 })();
