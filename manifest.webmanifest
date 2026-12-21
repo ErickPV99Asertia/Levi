@@ -6,16 +6,75 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0c1413",
+  "background_color": "#02401e",
   "theme_color": "#0f766e",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    {"name": "Add expense", "short_name": "Add", "url": "./?quick=1", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
-    {"name": "Add income", "short_name": "Income", "url": "./?quick=1&type=income", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
-    {"name": "Categorize", "short_name": "Sort", "url": "./?tab=sort", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]}
+    {
+      "name": "Add expense",
+      "short_name": "Add",
+      "url": "./?quick=1",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Add income",
+      "short_name": "Income",
+      "url": "./?quick=1&type=income",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Categorize",
+      "short_name": "Sort",
+      "url": "./?tab=sort",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ],
-  "share_target": {"action": "./", "method": "GET", "params": {"title": "title", "text": "text"}}
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text"
+    }
+  }
 }
