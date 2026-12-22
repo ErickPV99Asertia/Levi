@@ -43,3 +43,8 @@ Safety: the link works only with the token, and the token lets a phone read and 
 - Every new entry is stamped with the name of the person who logged it, shown on each row. Editing an entry keeps the original author. Entries made before you set a name stay blank.
 - The name and language live only on each phone, so you and your partner each see your own language.
 - Update order if you already use Sheet sync: paste the new `google-sheet-script.gs` and deploy a new version first, then update the app. The sheet gets a "Logged by" column.
+
+## Updates
+- Settings has **Check for updates**. It compares your version with the live site and, if there's a newer one, clears the app's saved files and reloads (your entries stay).
+- The app also checks by itself every few hours and offers an **Update** button when a new version is out.
+- When you publish a new build, change the number in `version.js` (for example 19 to 20) along with the other files. That number is what phones compare.

@@ -38,7 +38,7 @@ const ES = {
   'Synced {t}': 'Sincronizado {t}', ' · {n} received': ' · {n} recibidas', 'Will retry when online ({e})': 'Reintentará al volver la conexión ({e})',
   'script is outdated: paste the new code and deploy a new version': 'el script está desactualizado: pega el código nuevo e implementa una versión nueva',
   'Other currencies (optional)': 'Otras monedas (opcional)', 'Main currency': 'Moneda principal', 'Exchange rates: how many {b} one unit is worth (one per line, e.g. EUR 1.08)': 'Tipos de cambio: cuántos {b} vale una unidad (uno por línea, ej. EUR 1.08)',
-  'Save currencies': 'Guardar monedas', 'Settings saved': 'Ajustes guardados', 'Export CSV': 'Exportar CSV', 'Swipe back again to exit': 'Desliza hacia atrás otra vez para salir', 'Pick a month': 'Elige un mes', 'Appearance': 'Apariencia', 'Teal (original)': 'Verde azulado (original)', 'Blue': 'Azul', 'Red': 'Rojo', 'Purple': 'Morado', 'Green': 'Verde', 'Graphite': 'Grafito', 'Auto': 'Automático', 'Light': 'Claro', 'Dark': 'Oscuro', 'Month': 'Mes', 'Previous month': 'Mes anterior', 'Next month': 'Mes siguiente', 'Spent in {month}': 'Gastado en {month}', 'Import CSV': 'Importar CSV', 'Imported {n} entries ({k} already there)': 'Se importaron {n} movimientos ({k} ya estaban)', 'That file has no usable rows': 'Ese archivo no tiene filas válidas', 'Backup JSON': 'Respaldo JSON', 'Restore from backup': 'Restaurar respaldo',
+  'Save currencies': 'Guardar monedas', 'Settings saved': 'Ajustes guardados', 'Export CSV': 'Exportar CSV', 'Swipe back again to exit': 'Desliza hacia atrás otra vez para salir', 'Pick a month': 'Elige un mes', 'Check for updates': 'Buscar actualizaciones', 'Version {v}': 'Versión {v}', 'Updating...': 'Actualizando...', "You're on the latest version ({v})": 'Tienes la última versión ({v})', 'Update available: {v}': 'Actualización disponible: {v}', 'Update': 'Actualizar', 'Could not check for updates (offline?)': 'No se pudo buscar actualizaciones (¿sin conexión?)', 'Appearance': 'Apariencia', 'Teal (original)': 'Verde azulado (original)', 'Blue': 'Azul', 'Red': 'Rojo', 'Purple': 'Morado', 'Green': 'Verde', 'Graphite': 'Grafito', 'Auto': 'Automático', 'Light': 'Claro', 'Dark': 'Oscuro', 'Month': 'Mes', 'Previous month': 'Mes anterior', 'Next month': 'Mes siguiente', 'Spent in {month}': 'Gastado en {month}', 'Import CSV': 'Importar CSV', 'Imported {n} entries ({k} already there)': 'Se importaron {n} movimientos ({k} ya estaban)', 'That file has no usable rows': 'Ese archivo no tiene filas válidas', 'Backup JSON': 'Respaldo JSON', 'Restore from backup': 'Restaurar respaldo',
   'Data lives only on this device. Back it up now and then.': 'Los datos viven solo en este dispositivo. Respáldalos de vez en cuando.', 'Replace everything with this backup ({n} transactions)?': '¿Reemplazar todo con este respaldo ({n} transacciones)?',
   'That file is not a valid backup': 'Ese archivo no es un respaldo válido', 'Logged {m}': 'Registrado {m}',
   'Language': 'Idioma', 'Your name': 'Tu nombre', 'Save profile': 'Guardar perfil', 'Saved': 'Guardado', 'Your name appears on every entry you log.': 'Tu nombre aparece en cada movimiento que registres.',
@@ -122,10 +122,10 @@ function roll(node, key, to, fmtFn) {
 }
 
 let toastTimer;
-function toast(msg, undo) {
+function toast(msg, undo, label, ms) {
   const t = $('toast'); t.replaceChildren(el('span', {}, msg));
-  if (undo) t.append(el('button', { onclick: () => { undo(); t.classList.remove('on'); } }, tr('Undo')));
-  t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), undo ? 5000 : 2200);
+  if (undo) t.append(el('button', { onclick: () => { undo(); t.classList.remove('on'); } }, tr(label || 'Undo')));
+  t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), ms || (undo ? 5000 : 2200));
 }
 
 function openSheet(title, node) {
@@ -622,6 +622,45 @@ function applyStatic() {
     $('fabIncome').textContent = tr('+ Income'); $('fabIncome').setAttribute('aria-label', tr('Add income')); $('fab').setAttribute('aria-label', tr('Add expense'));
   } catch (e) { /* ignore */ }
 }
+/* ---------- Updates: check for a new version, or force one ---------- */
+const VERSION = typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'dev';
+const APP_FILES = ['./', 'index.html', 'style.css', 'version.js', 'core.js', 'app.js', 'manifest.webmanifest', 'levi-192.png', 'levi-512.png', 'levi-maskable-192.png', 'levi-maskable-512.png'];
+async function remoteVersion() {
+  const r = await fetch('version.js?_=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error('http ' + r.status);
+  const m = /APP_VERSION\s*=\s*'([^']+)'/.exec(await r.text());
+  if (!m) throw new Error('no version');
+  return m[1];
+}
+async function forceUpdate() {
+  toast(tr('Updating...'), null, null, 8000);
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); }
+    if (window.caches) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); }
+    await Promise.all(APP_FILES.map(f => fetch(f, { cache: 'reload' }).catch(() => null)));
+  } catch (e) { /* reload anyway */ }
+  location.reload();
+}
+async function checkForUpdate(manual) {
+  try {
+    const v = await remoteVersion();
+    try { localStorage.setItem('spend.lastcheck', String(Date.now())); } catch (e) { /* ignore */ }
+    if (v !== VERSION) { if (manual) forceUpdate(); else toast(tr('Update available: {v}', { v }), forceUpdate, 'Update', 10000); }
+    else if (manual) toast(tr("You're on the latest version ({v})", { v: VERSION }));
+    return v;
+  } catch (e) { if (manual) toast(tr('Could not check for updates (offline?)')); return null; }
+}
+function maybeAutoCheck() {
+  let last = 0; try { last = Number(localStorage.getItem('spend.lastcheck') || 0); } catch (e) { /* ignore */ }
+  if (Date.now() - last > 3 * 3600e3) checkForUpdate(false);
+}
+function updateBox() {
+  return el('div', { className: 'form' },
+    el('button', { type: 'button', className: 'danger', onclick: () => checkForUpdate(true) }, tr('Check for updates')),
+    el('small', { className: 'fine' }, tr('Version {v}', { v: VERSION })));
+}
+if (document.addEventListener) document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') maybeAutoCheck(); });
+
 /* ---------- Appearance: color palettes + light/dark ---------- */
 const FUNC = { light: { danger: '#c0392b', warn: '#d97706', pos: '#15803d' }, dark: { danger: '#f87171', warn: '#fbbf24', pos: '#4ade80' } };
 const PALETTES = {
@@ -715,7 +754,7 @@ function settingsSheet() {
       el('button', { type: 'button', className: 'danger', onclick: () => download(`spend-backup-${C.ymd(new Date())}.json`, JSON.stringify(S), 'application/json') }, tr('Backup JSON'))),
     el('button', { type: 'button', className: 'danger', onclick: () => file.click() }, tr('Restore from backup')), file,
     el('button', { type: 'button', className: 'danger', onclick: () => csvFile.click() }, tr('Import CSV')), csvFile,
-    el('small', { className: 'fine' }, tr('Data lives only on this device. Back it up now and then.')));
+    el('small', { className: 'fine' }, tr('Data lives only on this device. Back it up now and then.')), updateBox());
   openSheet(tr('Settings'), wrap);
 }
 
@@ -763,7 +802,8 @@ function installBackGuard() {
   window.addEventListener('popstate', () => { if (backAction(Date.now()) === 'exit') history.back(); else arm(); });
 }
 installBackGuard();
-window.__spend = { themeVars, PALETTES, applyTheme, backAction, setMonth: m => { viewMonth = m; render(); }, monthSheet, render, setTab: t => { tab = t; render(); }, txSheet, paySheet, catSheet, acctSheet, settingsSheet, state: () => S, capture };
+window.__spend = { checkForUpdate, remoteVersion, VERSION, themeVars, PALETTES, applyTheme, backAction, setMonth: m => { viewMonth = m; render(); }, monthSheet, render, setTab: t => { tab = t; render(); }, txSheet, paySheet, catSheet, acctSheet, settingsSheet, state: () => S, capture };
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+setTimeout(maybeAutoCheck, 4000);
 })();
