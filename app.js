@@ -38,7 +38,7 @@ const ES = {
   'Synced {t}': 'Sincronizado {t}', ' · {n} received': ' · {n} recibidas', 'Will retry when online ({e})': 'Reintentará al volver la conexión ({e})',
   'script is outdated: paste the new code and deploy a new version': 'el script está desactualizado: pega el código nuevo e implementa una versión nueva',
   'Other currencies (optional)': 'Otras monedas (opcional)', 'Main currency': 'Moneda principal', 'Exchange rates: how many {b} one unit is worth (one per line, e.g. EUR 1.08)': 'Tipos de cambio: cuántos {b} vale una unidad (uno por línea, ej. EUR 1.08)',
-  'Save currencies': 'Guardar monedas', 'Settings saved': 'Ajustes guardados', 'Export CSV': 'Exportar CSV', 'Swipe back again to exit': 'Desliza hacia atrás otra vez para salir', 'Pick a month': 'Elige un mes', 'Check for updates': 'Buscar actualizaciones', 'Version {v}': 'Versión {v}', 'Updating...': 'Actualizando...', "You're on the latest version ({v})": 'Tienes la última versión ({v})', 'Update available: {v}': 'Actualización disponible: {v}', 'Update': 'Actualizar', 'Could not check for updates (offline?)': 'No se pudo buscar actualizaciones (¿sin conexión?)', 'Appearance': 'Apariencia', 'Teal (original)': 'Verde azulado (original)', 'Blue': 'Azul', 'Red': 'Rojo', 'Purple': 'Morado', 'Green': 'Verde', 'Graphite': 'Grafito', 'Auto': 'Automático', 'Light': 'Claro', 'Dark': 'Oscuro', 'Month': 'Mes', 'Previous month': 'Mes anterior', 'Next month': 'Mes siguiente', 'Spent in {month}': 'Gastado en {month}', 'Import CSV': 'Importar CSV', 'Imported {n} entries ({k} already there)': 'Se importaron {n} movimientos ({k} ya estaban)', 'That file has no usable rows': 'Ese archivo no tiene filas válidas', 'Backup JSON': 'Respaldo JSON', 'Restore from backup': 'Restaurar respaldo',
+  'Save currencies': 'Guardar monedas', 'Settings saved': 'Ajustes guardados', 'Export CSV': 'Exportar CSV', 'Swipe back again to exit': 'Desliza hacia atrás otra vez para salir', 'Pick a month': 'Elige un mes', 'Profile': 'Perfil', 'Sync': 'Sincronización', 'Data and backup': 'Datos y respaldo', 'Currencies': 'Monedas', 'About and updates': 'Acerca de y actualizaciones', 'No name yet': 'Sin nombre aún', '{n} entries': '{n} movimientos', 'Only needed if you also spend in other currencies. Leave it as is for USD only.': 'Solo si también gastas en otras monedas. Déjalo así si solo usas USD.', 'Check for updates': 'Buscar actualizaciones', 'Version {v}': 'Versión {v}', 'Updating...': 'Actualizando...', "You're on the latest version ({v})": 'Tienes la última versión ({v})', 'Update available: {v}': 'Actualización disponible: {v}', 'Update': 'Actualizar', 'Could not check for updates (offline?)': 'No se pudo buscar actualizaciones (¿sin conexión?)', 'Appearance': 'Apariencia', 'Teal (original)': 'Verde azulado (original)', 'Blue': 'Azul', 'Red': 'Rojo', 'Purple': 'Morado', 'Green': 'Verde', 'Graphite': 'Grafito', 'Auto': 'Automático', 'Light': 'Claro', 'Dark': 'Oscuro', 'Month': 'Mes', 'Previous month': 'Mes anterior', 'Next month': 'Mes siguiente', 'Spent in {month}': 'Gastado en {month}', 'Import CSV': 'Importar CSV', 'Imported {n} entries ({k} already there)': 'Se importaron {n} movimientos ({k} ya estaban)', 'That file has no usable rows': 'Ese archivo no tiene filas válidas', 'Backup JSON': 'Respaldo JSON', 'Restore from backup': 'Restaurar respaldo',
   'Data lives only on this device. Back it up now and then.': 'Los datos viven solo en este dispositivo. Respáldalos de vez en cuando.', 'Replace everything with this backup ({n} transactions)?': '¿Reemplazar todo con este respaldo ({n} transacciones)?',
   'That file is not a valid backup': 'Ese archivo no es un respaldo válido', 'Logged {m}': 'Registrado {m}',
   'Language': 'Idioma', 'Your name': 'Tu nombre', 'Save profile': 'Guardar perfil', 'Saved': 'Guardado', 'Your name appears on every entry you log.': 'Tu nombre aparece en cada movimiento que registres.',
@@ -690,7 +690,6 @@ function appearanceBox() {
   const draw = () => {
     const dark = isDark();
     wrap.replaceChildren(
-      el('div', { className: 'sectionTitle' }, tr('Appearance')),
       el('div', { className: 'themes' }, ...Object.keys(PALETTES).map(id => {
         const v = themeVars(id, dark);
         return el('button', { type: 'button', className: 'themeBtn' + ((P.theme || 'teal') === id ? ' on' : ''), 'aria-label': tr(PALETTES[id].name), onclick: () => { P.theme = id; savePrefs(); applyTheme(); draw(); } },
@@ -708,7 +707,7 @@ function profileBox() {
   const lang = select([['en', 'English'], ['es', 'Español']], P.lang);
   const name = el('input', { type: 'text', maxLength: 24, placeholder: tr('Your name') }); name.value = P.user || '';
   return el('div', { className: 'form profile' }, field(tr('Language'), lang), field(tr('Your name'), name),
-    el('button', { type: 'button', className: 'primary', onclick: () => { P.lang = lang.value; P.user = name.value.trim(); P.setup = true; savePrefs(); applyStatic(); closeSheet(); render(); toast(tr('Saved')); } }, tr('Save profile')),
+    el('button', { type: 'button', className: 'primary', onclick: () => { P.lang = lang.value; P.user = name.value.trim(); P.setup = true; savePrefs(); applyStatic(); render(); settingsSheet(); toast(tr('Saved')); } }, tr('Save profile')),
     el('small', { className: 'fine' }, tr('Your name appears on every entry you log.')));
 }
 function welcomeSheet(typed) {
@@ -726,11 +725,28 @@ function welcomeSheet(typed) {
 function download(name, text, type) {
   const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+function subpage(title, node) {
+  openSheet(tr(title), el('div', { className: 'form' }, el('button', { type: 'button', className: 'backLink', onclick: settingsSheet }, '‹ ' + tr('Settings')), node));
+}
 function settingsSheet() {
-  const wrap = el('div', { className: 'form' });
-  const base = select(Object.keys(S.rates).map(c => [c, c]), S.base);
-  const rates = el('textarea', { rows: 4 });
-  rates.value = Object.entries(S.rates).filter(([c]) => c !== S.base).map(([c, r]) => `${c} ${+r.toFixed(6)}`).join('\n');
+  const cfg = syncCfg() || {};
+  const modeName = { auto: 'Auto', light: 'Light', dark: 'Dark' }[P.mode || 'auto'];
+  const rows = [
+    ['👤', 'Profile', `${P.user || tr('No name yet')} · ${P.lang === 'es' ? 'Español' : 'English'}`, profilePage],
+    ['🎨', 'Appearance', `${tr((PALETTES[P.theme || 'teal'] || PALETTES.teal).name)} · ${tr(modeName)}`, appearancePage],
+    ['☁️', 'Sync', cfg.url ? (syncStatus || tr('Connected')) : tr('Not connected'), syncPage],
+    ['💾', 'Data and backup', tr('{n} entries', { n: S.txs.length }), dataPage],
+    ['💱', 'Currencies', Object.keys(S.rates).join(', '), currenciesPage],
+    ['ℹ️', 'About and updates', tr('Version {v}', { v: VERSION }), aboutPage],
+  ];
+  openSheet(tr('Settings'), el('div', { className: 'menu' }, ...rows.map(([ic, title, sub, fn]) =>
+    el('button', { type: 'button', className: 'menuRow', onclick: fn }, el('span', { className: 'mi' }, ic), el('span', { className: 'mt' }, el('b', {}, tr(title)), el('small', {}, sub)), el('span', { className: 'chev' }, '›')))));
+}
+function profilePage() { subpage('Profile', profileBox()); }
+function appearancePage() { subpage('Appearance', appearanceBox()); }
+function syncPage() { const b = sheetSyncBox(); b.open = true; subpage('Sync', b); }
+function aboutPage() { subpage('About and updates', updateBox()); }
+function dataPage() {
   const file = el('input', { type: 'file', accept: 'application/json', hidden: true });
   file.onchange = () => {
     const f = file.files[0]; if (!f) return;
@@ -741,23 +757,29 @@ function settingsSheet() {
     const f = csvFile.files[0]; if (!f) return;
     f.text().then(t => { const r = importCSVText(t); closeSheet(); render(); toast(r.added || r.skipped ? tr('Imported {n} entries ({k} already there)', { n: r.added, k: r.skipped }) : tr('That file has no usable rows')); }).catch(() => toast(tr('That file has no usable rows')));
   };
-  const cc = el('details', { className: 'cc', open: multi() }, el('summary', {}, tr('Other currencies (optional)')), field(tr('Main currency'), base), field(tr('Exchange rates: how many {b} one unit is worth (one per line, e.g. EUR 1.08)', { b: S.base }), rates));
-  wrap.append(profileBox(), appearanceBox(), sheetSyncBox(), cc,
+  subpage('Data and backup', el('div', { className: 'form' },
+    el('div', { className: 'twoCol' },
+      el('button', { type: 'button', className: 'btn2', onclick: () => download(`spending-${C.ymd(new Date())}.csv`, C.toCSV(S), 'text/csv') }, tr('Export CSV')),
+      el('button', { type: 'button', className: 'btn2', onclick: () => download(`spend-backup-${C.ymd(new Date())}.json`, JSON.stringify(S), 'application/json') }, tr('Backup JSON'))),
+    el('button', { type: 'button', className: 'btn2', onclick: () => csvFile.click() }, tr('Import CSV')), csvFile,
+    el('button', { type: 'button', className: 'danger', onclick: () => file.click() }, tr('Restore from backup')), file,
+    el('small', { className: 'fine' }, tr('Data lives only on this device. Back it up now and then.'))));
+}
+function currenciesPage() {
+  const base = select(Object.keys(S.rates).map(c => [c, c]), S.base);
+  const rates = el('textarea', { rows: 4 });
+  rates.value = Object.entries(S.rates).filter(([c]) => c !== S.base).map(([c, r]) => `${c} ${+r.toFixed(6)}`).join('\n');
+  subpage('Currencies', el('div', { className: 'form' },
+    el('small', { className: 'fine' }, tr('Only needed if you also spend in other currencies. Leave it as is for USD only.')),
+    field(tr('Main currency'), base), field(tr('Exchange rates: how many {b} one unit is worth (one per line, e.g. EUR 1.08)', { b: S.base }), rates),
     el('button', { type: 'button', className: 'primary', onclick: () => {
       const next = { [S.base]: 1 };
       rates.value.split('\n').forEach(l => { const m = l.trim().match(/^([A-Za-z]{3})\s+([\d.,]+)$/); if (m) { const r = parseFloat(m[2].replace(',', '.')); if (r > 0) next[m[1].toUpperCase()] = r; } });
       S.accounts.concat(S.txs).forEach(x => { if (x.currency && !next[x.currency] && S.rates[x.currency]) next[x.currency] = S.rates[x.currency]; });
       S.rates = next; if (base.value !== S.base && S.rates[base.value]) C.setBase(S, base.value);
-      save(); closeSheet(); render(); toast(tr('Settings saved'));
-    } }, tr('Save currencies')),
-    el('div', { className: 'twoCol' }, el('button', { type: 'button', className: 'danger', onclick: () => download(`spending-${C.ymd(new Date())}.csv`, C.toCSV(S), 'text/csv') }, tr('Export CSV')),
-      el('button', { type: 'button', className: 'danger', onclick: () => download(`spend-backup-${C.ymd(new Date())}.json`, JSON.stringify(S), 'application/json') }, tr('Backup JSON'))),
-    el('button', { type: 'button', className: 'danger', onclick: () => file.click() }, tr('Restore from backup')), file,
-    el('button', { type: 'button', className: 'danger', onclick: () => csvFile.click() }, tr('Import CSV')), csvFile,
-    el('small', { className: 'fine' }, tr('Data lives only on this device. Back it up now and then.')), updateBox());
-  openSheet(tr('Settings'), wrap);
+      save(); render(); settingsSheet(); toast(tr('Settings saved'));
+    } }, tr('Save currencies'))));
 }
-
 function importCSVText(text) {
   const r = C.importCSV(S, text, { by: P.user, label: catName, acctLabel: acctName });
   if (r.added) save();
@@ -802,7 +824,7 @@ function installBackGuard() {
   window.addEventListener('popstate', () => { if (backAction(Date.now()) === 'exit') history.back(); else arm(); });
 }
 installBackGuard();
-window.__spend = { checkForUpdate, remoteVersion, VERSION, themeVars, PALETTES, applyTheme, backAction, setMonth: m => { viewMonth = m; render(); }, monthSheet, render, setTab: t => { tab = t; render(); }, txSheet, paySheet, catSheet, acctSheet, settingsSheet, state: () => S, capture };
+window.__spend = { profilePage, appearancePage, syncPage, dataPage, currenciesPage, aboutPage, checkForUpdate, remoteVersion, VERSION, themeVars, PALETTES, applyTheme, backAction, setMonth: m => { viewMonth = m; render(); }, monthSheet, render, setTab: t => { tab = t; render(); }, txSheet, paySheet, catSheet, acctSheet, settingsSheet, state: () => S, capture };
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 setTimeout(maybeAutoCheck, 4000);
