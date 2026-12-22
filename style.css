@@ -158,3 +158,11 @@ small{color:var(--muted);font-size:13px}
 .monthLabel.past{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
 .monthLabel:active{transform:scale(.97)}
 .periods.one{grid-template-columns:1fr}
+
+.sectionTitle{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.themeBtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px 8px;border-radius:16px;background:var(--bg);border:2px solid transparent;text-align:center}
+.themeBtn i{display:block;width:38px;height:38px;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 18%,transparent)}
+.themeBtn small{font-size:12px;line-height:1.2;color:var(--fg)}
+.themeBtn.on{border-color:var(--accent)}
+.seg.three{grid-template-columns:repeat(3,1fr)}

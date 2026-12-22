@@ -38,7 +38,7 @@ const ES = {
   'Synced {t}': 'Sincronizado {t}', ' · {n} received': ' · {n} recibidas', 'Will retry when online ({e})': 'Reintentará al volver la conexión ({e})',
   'script is outdated: paste the new code and deploy a new version': 'el script está desactualizado: pega el código nuevo e implementa una versión nueva',
   'Other currencies (optional)': 'Otras monedas (opcional)', 'Main currency': 'Moneda principal', 'Exchange rates: how many {b} one unit is worth (one per line, e.g. EUR 1.08)': 'Tipos de cambio: cuántos {b} vale una unidad (uno por línea, ej. EUR 1.08)',
-  'Save currencies': 'Guardar monedas', 'Settings saved': 'Ajustes guardados', 'Export CSV': 'Exportar CSV', 'Swipe back again to exit': 'Desliza hacia atrás otra vez para salir', 'Pick a month': 'Elige un mes', 'Month': 'Mes', 'Previous month': 'Mes anterior', 'Next month': 'Mes siguiente', 'Spent in {month}': 'Gastado en {month}', 'Import CSV': 'Importar CSV', 'Imported {n} entries ({k} already there)': 'Se importaron {n} movimientos ({k} ya estaban)', 'That file has no usable rows': 'Ese archivo no tiene filas válidas', 'Backup JSON': 'Respaldo JSON', 'Restore from backup': 'Restaurar respaldo',
+  'Save currencies': 'Guardar monedas', 'Settings saved': 'Ajustes guardados', 'Export CSV': 'Exportar CSV', 'Swipe back again to exit': 'Desliza hacia atrás otra vez para salir', 'Pick a month': 'Elige un mes', 'Appearance': 'Apariencia', 'Teal (original)': 'Verde azulado (original)', 'Blue': 'Azul', 'Red': 'Rojo', 'Purple': 'Morado', 'Green': 'Verde', 'Graphite': 'Grafito', 'Auto': 'Automático', 'Light': 'Claro', 'Dark': 'Oscuro', 'Month': 'Mes', 'Previous month': 'Mes anterior', 'Next month': 'Mes siguiente', 'Spent in {month}': 'Gastado en {month}', 'Import CSV': 'Importar CSV', 'Imported {n} entries ({k} already there)': 'Se importaron {n} movimientos ({k} ya estaban)', 'That file has no usable rows': 'Ese archivo no tiene filas válidas', 'Backup JSON': 'Respaldo JSON', 'Restore from backup': 'Restaurar respaldo',
   'Data lives only on this device. Back it up now and then.': 'Los datos viven solo en este dispositivo. Respáldalos de vez en cuando.', 'Replace everything with this backup ({n} transactions)?': '¿Reemplazar todo con este respaldo ({n} transacciones)?',
   'That file is not a valid backup': 'Ese archivo no es un respaldo válido', 'Logged {m}': 'Registrado {m}',
   'Language': 'Idioma', 'Your name': 'Tu nombre', 'Save profile': 'Guardar perfil', 'Saved': 'Guardado', 'Your name appears on every entry you log.': 'Tu nombre aparece en cada movimiento que registres.',
@@ -622,6 +622,49 @@ function applyStatic() {
     $('fabIncome').textContent = tr('+ Income'); $('fabIncome').setAttribute('aria-label', tr('Add income')); $('fab').setAttribute('aria-label', tr('Add expense'));
   } catch (e) { /* ignore */ }
 }
+/* ---------- Appearance: color palettes + light/dark ---------- */
+const FUNC = { light: { danger: '#c0392b', warn: '#d97706', pos: '#15803d' }, dark: { danger: '#f87171', warn: '#fbbf24', pos: '#4ade80' } };
+const PALETTES = {
+  teal:     { name: 'Teal (original)', light: { bg: '#f4f6f4', fg: '#13201e', muted: '#667874', card: '#ffffff', line: '#e1e7e5', accent: '#0f766e', 'accent-fg': '#ffffff' }, dark: { bg: '#0c1413', fg: '#e8f0ee', muted: '#8aa09b', card: '#142120', line: '#22332f', accent: '#2dd4bf', 'accent-fg': '#06201c' } },
+  blue:     { name: 'Blue',     light: { bg: '#f3f6fb', fg: '#121c2b', muted: '#5f7088', card: '#ffffff', line: '#dde5f0', accent: '#1d4ed8', 'accent-fg': '#ffffff' }, dark: { bg: '#0b1220', fg: '#e6edf8', muted: '#8a9bb5', card: '#121b2e', line: '#1f2c45', accent: '#60a5fa', 'accent-fg': '#07142e' } },
+  red:      { name: 'Red',      light: { bg: '#fbf4f4', fg: '#2a1414', muted: '#85605f', card: '#ffffff', line: '#f0dddd', accent: '#b91c1c', 'accent-fg': '#ffffff' }, dark: { bg: '#160c0c', fg: '#f8e9e9', muted: '#b58a8a', card: '#221313', line: '#3a2020', accent: '#f87171', 'accent-fg': '#2a0707' } },
+  purple:   { name: 'Purple',   light: { bg: '#f7f4fc', fg: '#1d1429', muted: '#75658d', card: '#ffffff', line: '#e7ddf3', accent: '#7e22ce', 'accent-fg': '#ffffff' }, dark: { bg: '#120b1c', fg: '#efe8f8', muted: '#a08fba', card: '#1c1229', line: '#2e2042', accent: '#c084fc', 'accent-fg': '#1d0a33' } },
+  green:    { name: 'Green',    light: { bg: '#f3f8f3', fg: '#10200f', muted: '#5a755a', card: '#ffffff', line: '#dce8dc', accent: '#15803d', 'accent-fg': '#ffffff' }, dark: { bg: '#0a140b', fg: '#e6f3e6', muted: '#8aa88a', card: '#122013', line: '#203522', accent: '#4ade80', 'accent-fg': '#052e12' } },
+  graphite: { name: 'Graphite', light: { bg: '#f2f2f2', fg: '#151515', muted: '#666666', card: '#ffffff', line: '#e0e0e0', accent: '#262626', 'accent-fg': '#ffffff' }, dark: { bg: '#0a0a0a', fg: '#ededed', muted: '#9a9a9a', card: '#161616', line: '#2a2a2a', accent: '#e5e5e5', 'accent-fg': '#111111' } },
+};
+const themeVars = (theme, dark) => Object.assign({}, (PALETTES[theme] || PALETTES.teal)[dark ? 'dark' : 'light'], FUNC[dark ? 'dark' : 'light']);
+function isDark() {
+  if (P.mode === 'dark') return true; if (P.mode === 'light') return false;
+  try { return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; }
+}
+function applyTheme() {
+  try {
+    const root = document.documentElement; if (!root || !root.style || !root.style.setProperty) return;
+    const dark = isDark(), v = themeVars(P.theme, dark);
+    for (const k in v) root.style.setProperty('--' + k, v[k]);
+    root.style.colorScheme = dark ? 'dark' : 'light';
+    const m = document.querySelector && document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', v.accent);
+  } catch (e) { /* ignore */ }
+}
+function appearanceBox() {
+  const wrap = el('div', { className: 'form' });
+  const draw = () => {
+    const dark = isDark();
+    wrap.replaceChildren(
+      el('div', { className: 'sectionTitle' }, tr('Appearance')),
+      el('div', { className: 'themes' }, ...Object.keys(PALETTES).map(id => {
+        const v = themeVars(id, dark);
+        return el('button', { type: 'button', className: 'themeBtn' + ((P.theme || 'teal') === id ? ' on' : ''), 'aria-label': tr(PALETTES[id].name), onclick: () => { P.theme = id; savePrefs(); applyTheme(); draw(); } },
+          el('i', { style: { background: `linear-gradient(135deg, ${v.accent} 50%, ${v.bg} 50%)` } }), el('small', {}, tr(PALETTES[id].name)));
+      })),
+      el('div', { className: 'seg three' }, ...[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([m, l]) =>
+        el('button', { type: 'button', className: (P.mode || 'auto') === m ? 'on' : '', onclick: () => { P.mode = m; savePrefs(); applyTheme(); draw(); } }, tr(l)))));
+  };
+  draw();
+  return wrap;
+}
+try { if (typeof matchMedia === 'function') matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (!P.mode || P.mode === 'auto') applyTheme(); }); } catch (e) { /* ignore */ }
+
 function profileBox() {
   const lang = select([['en', 'English'], ['es', 'Español']], P.lang);
   const name = el('input', { type: 'text', maxLength: 24, placeholder: tr('Your name') }); name.value = P.user || '';
@@ -660,7 +703,7 @@ function settingsSheet() {
     f.text().then(t => { const r = importCSVText(t); closeSheet(); render(); toast(r.added || r.skipped ? tr('Imported {n} entries ({k} already there)', { n: r.added, k: r.skipped }) : tr('That file has no usable rows')); }).catch(() => toast(tr('That file has no usable rows')));
   };
   const cc = el('details', { className: 'cc', open: multi() }, el('summary', {}, tr('Other currencies (optional)')), field(tr('Main currency'), base), field(tr('Exchange rates: how many {b} one unit is worth (one per line, e.g. EUR 1.08)', { b: S.base }), rates));
-  wrap.append(profileBox(), sheetSyncBox(), cc,
+  wrap.append(profileBox(), appearanceBox(), sheetSyncBox(), cc,
     el('button', { type: 'button', className: 'primary', onclick: () => {
       const next = { [S.base]: 1 };
       rates.value.split('\n').forEach(l => { const m = l.trim().match(/^([A-Za-z]{3})\s+([\d.,]+)$/); if (m) { const r = parseFloat(m[2].replace(',', '.')); if (r > 0) next[m[1].toUpperCase()] = r; } });
@@ -697,6 +740,7 @@ function handleLaunch() {
   if (p.amount || p.text || p.title || p.note || p.quick) capture(p);
 }
 
+applyTheme();
 applyStatic();
 render();
 handleLaunch();
@@ -719,7 +763,7 @@ function installBackGuard() {
   window.addEventListener('popstate', () => { if (backAction(Date.now()) === 'exit') history.back(); else arm(); });
 }
 installBackGuard();
-window.__spend = { backAction, setMonth: m => { viewMonth = m; render(); }, monthSheet, render, setTab: t => { tab = t; render(); }, txSheet, paySheet, catSheet, acctSheet, settingsSheet, state: () => S, capture };
+window.__spend = { themeVars, PALETTES, applyTheme, backAction, setMonth: m => { viewMonth = m; render(); }, monthSheet, render, setTab: t => { tab = t; render(); }, txSheet, paySheet, catSheet, acctSheet, settingsSheet, state: () => S, capture };
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 })();
